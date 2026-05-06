@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VaultPlan — Investment Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0b0c0e;
+    --surface: #13141a;
+    --surface2: #1c1e28;
+    --border: #2a2d3a;
+    --gold: #c9a84c;
+    --gold-light: #e8c96a;
+    --gold-dim: rgba(201,168,76,0.15);
+    --green: #4caf82;
+    --green-dim: rgba(76,175,130,0.12);
+    --red: #e05252;
+    --red-dim: rgba(224,82,82,0.12);
+    --text: #e8e6e0;
+    --text-muted: #7a7a8c;
+    --text-dim: #4a4a5a;
+    --accent: #c9a84c;
+    --radius: 12px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grain */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+  }
+
+  /* ── Header ── */
+  header {
+    position: sticky; top: 0;
+    z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 40px;
+    background: rgba(11,12,14,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 900;
+    color: var(--gold);
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--text-muted); font-weight: 400; font-size: 13px; margin-left: 8px; font-family: 'DM Sans', sans-serif; }
+
+  .header-actions { display: flex; gap: 10px; align-items: center; }
+
+  .btn {
+    padding: 9px 20px;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    outline: none;
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+
+  .btn-gold {
+    background: var(--gold);
+    color: #0b0c0e;
+    font-weight: 600;
+  }
+  .btn-gold:hover { background: var(--gold-light); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(201,168,76,0.3); }
+
+  .btn-sm { padding: 6px 14px; font-size: 12px; }
+
+  /* ── Layout ── */
+  .container { max-width: 1300px; margin: 0 auto; padding: 0 40px; position: relative; z-index: 1; }
+
+  /* ── Hero ── */
+  .hero {
+    padding: 60px 0 40px;
+    text-align: center;
+  }
+  .hero-tag {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    background: var(--gold-dim);
+    border: 1px solid rgba(201,168,76,0.3);
+    padding: 5px 14px; border-radius: 20px;
+    margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(36px, 5vw, 64px);
+    font-weight: 900;
+    line-height: 1.1;
+    color: var(--text);
+    margin-bottom: 14px;
+  }
+  .hero h1 em { color: var(--gold); font-style: normal; }
+  .hero p { color: var(--text-muted); font-size: 16px; max-width: 480px; margin: 0 auto; line-height: 1.7; }
+
+  /* ── Summary Cards ── */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin: 40px 0;
+  }
+  .sum-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .sum-card:hover { border-color: var(--gold); }
+  .sum-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--gold), transparent);
+  }
+  .sum-card .label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; font-weight: 500;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .sum-card .value {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px; font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+  .sum-card .value.positive { color: var(--green); }
+  .sum-card .value.gold { color: var(--gold); }
+  .sum-card .sub { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+  /* ── Section Titles ── */
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 40px 0 20px;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700;
+  }
+  .section-title span {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; font-weight: 400;
+    color: var(--text-muted);
+    margin-left: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* ── Add Investment Form ── */
+  .form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    margin-bottom: 32px;
+    display: none;
+    animation: slideDown 0.3s ease;
+  }
+  .form-card.open { display: block; }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 20px;
+  }
+  .form-grid-2 { grid-template-columns: repeat(2, 1fr); }
+
+  .field { display: flex; flex-direction: column; gap: 7px; }
+  .field label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; font-weight: 500;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .field input, .field select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--gold); }
+  .field input::placeholder { color: var(--text-dim); }
+  .field select option { background: var(--surface2); }
+
+  .field .hint { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+  .form-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+
+  /* ── Investment Cards ── */
+  .investments-list { display: flex; flex-direction: column; gap: 16px; }
+
+  .inv-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .inv-card:hover { border-color: rgba(201,168,76,0.4); box-shadow: 0 4px 24px rgba(0,0,0,0.3); }
+
+  .inv-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 24px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .inv-header-left { display: flex; align-items: center; gap: 14px; }
+
+  .inv-icon {
+    width: 42px; height: 42px;
+    border-radius: 10px;
+    background: var(--gold-dim);
+    border: 1px solid rgba(201,168,76,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .inv-name-group {}
+  .inv-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px; font-weight: 700;
+    color: var(--text);
+  }
+  .inv-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .inv-header-right { display: flex; align-items: center; gap: 20px; }
+
+  .inv-stat { text-align: right; }
+  .inv-stat .s-label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; font-family: 'DM Mono', monospace; }
+  .inv-stat .s-val { font-family: 'DM Mono', monospace; font-size: 14px; font-weight: 500; color: var(--text); }
+  .inv-stat .s-val.pos { color: var(--green); }
+  .inv-stat .s-val.neg { color: var(--red); }
+
+  .badge {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px; font-weight: 500;
+    font-family: 'DM Mono', monospace;
+  }
+  .badge-on-track { background: var(--green-dim); color: var(--green); border: 1px solid rgba(76,175,130,0.3); }
+  .badge-behind { background: var(--red-dim); color: var(--red); border: 1px solid rgba(224,82,82,0.3); }
+  .badge-planned { background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(201,168,76,0.3); }
+
+  .expand-btn { color: var(--text-muted); font-size: 18px; transition: transform 0.3s; line-height: 1; }
+  .inv-card.expanded .expand-btn { transform: rotate(180deg); }
+
+  /* ── Detail Panel ── */
+  .inv-detail {
+    display: none;
+    padding: 0 24px 24px;
+    border-top: 1px solid var(--border);
+  }
+  .inv-card.expanded .inv-detail { display: block; }
+
+  .detail-tabs {
+    display: flex; gap: 0;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-top: 16px;
+  }
+  .tab-btn {
+    padding: 8px 18px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500;
+    color: var(--text-muted);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: -1px;
+  }
+  .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Forecast grid */
+  .forecast-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-top: 4px;
+  }
+  .fc-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+  .fc-card:hover { border-color: var(--gold); }
+  .fc-period {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .fc-amount {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700;
+    color: var(--gold-light);
+    line-height: 1;
+  }
+  .fc-gain {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--green);
+    margin-top: 6px;
+  }
+  .fc-roi {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  /* Progress bar */
+  .progress-section { margin-top: 4px; }
+  .prog-row {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 14px;
+  }
+  .prog-label {
+    width: 140px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .prog-bar-wrap {
+    flex: 1;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .prog-bar {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--gold), var(--gold-light));
+    transition: width 1s ease;
+  }
+  .prog-bar.green { background: linear-gradient(90deg, #4caf82, #6de3a8); }
+  .prog-bar.red { background: linear-gradient(90deg, #e05252, #f07070); }
+  .prog-val {
+    width: 60px;
+    text-align: right;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+
+  /* Actual log */
+  .actual-log { margin-top: 4px; }
+  .log-form {
+    display: flex; gap: 10px; margin-bottom: 16px; align-items: flex-end;
+  }
+  .log-form .field { flex: 1; }
+  .log-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .log-table th {
+    text-align: left;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .log-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(42,45,58,0.5);
+    color: var(--text);
+  }
+  .log-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .log-table .amount-pos { color: var(--green); font-family: 'DM Mono', monospace; }
+  .log-table .amount-neg { color: var(--red); font-family: 'DM Mono', monospace; }
+  .log-table .del-btn {
+    background: none; border: none;
+    color: var(--text-dim); cursor: pointer;
+    font-size: 14px; padding: 0;
+    transition: color 0.2s;
+  }
+  .log-table .del-btn:hover { color: var(--red); }
+
+  /* Edit / delete investment */
+  .inv-actions {
+    display: flex; gap: 8px; margin-left: 12px;
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+  .empty-state .icon { font-size: 48px; margin-bottom: 16px; opacity: 0.3; }
+  .empty-state p { font-size: 15px; }
+  .empty-state p span { color: var(--gold); }
+
+  /* Divider */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+
+  /* Currency select */
+  .currency-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--text-muted);
+  }
+  .currency-row select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  footer {
+    text-align: center;
+    padding: 32px;
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    border-top: 1px solid var(--border);
+    margin-top: 60px;
+  }
+
+  /* Animations */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .inv-card { animation: fadeIn 0.35s ease both; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .container { padding: 0 20px; }
+    header { padding: 14px 20px; }
+    .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    .form-grid { grid-template-columns: repeat(2, 1fr); }
+    .forecast-grid { grid-template-columns: repeat(2, 1fr); }
+    .inv-header-right { gap: 12px; }
+    .inv-stat:nth-child(2), .inv-stat:nth-child(3) { display: none; }
+  }
+  @media (max-width: 580px) {
+    .summary-grid { grid-template-columns: 1fr 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+    .forecast-grid { grid-template-columns: 1fr 1fr; }
+    .logo span { display: none; }
+  }
+
+  /* Tooltip */
+  .tooltip-wrap { position: relative; display: inline-block; }
+  .tooltip-wrap .tip {
+    display: none;
+    position: absolute;
+    bottom: 130%; left: 50%;
+    transform: translateX(-50%);
+    background: #1c1e28;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 11px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+    z-index: 200;
+  }
+  .tooltip-wrap:hover .tip { display: block; }
+
+  /* Number input arrows remove */
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  input[type=number] { -moz-appearance: textfield; }
+</style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header>
+  <div class="logo">VaultPlan <span>/ Investment Planner</span></div>
+  <div class="header-actions">
+    <div class="currency-row">
+      <span>Currency:</span>
+      <select id="currencySelect" onchange="App.setCurrency(this.value)">
+        <option value="₹">₹ INR</option>
+        <option value="$">$ USD</option>
+        <option value="€">€ EUR</option>
+        <option value="£">£ GBP</option>
+        <option value="¥">¥ JPY</option>
+        <option value="₿">₿ BTC</option>
+      </select>
+    </div>
+    <button class="btn btn-ghost" onclick="App.exportData()">⬇ Export</button>
+    <button class="btn btn-gold" onclick="App.toggleForm()">+ New Investment</button>
+  </div>
+</header>
+
+<!-- ── Main ── -->
+<main class="container">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-tag">Plan · Forecast · Track</div>
+    <h1>Your Investment<br/><em>Blueprint</em></h1>
+    <p>Build your plan, forecast future returns, and measure real achievement — all in one place.</p>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="summary-grid">
+    <div class="sum-card">
+      <div class="label">Total Invested</div>
+      <div class="value gold" id="sumInvested">—</div>
+      <div class="sub" id="sumCount">0 investments</div>
+    </div>
+    <div class="sum-card">
+      <div class="label">Target Portfolio</div>
+      <div class="value" id="sumTarget">—</div>
+      <div class="sub" id="sumTargetGain">Expected gain</div>
+    </div>
+    <div class="sum-card">
+      <div class="label">Actual Achieved</div>
+      <div class="value positive" id="sumActual">—</div>
+      <div class="sub" id="sumActualPct">vs plan</div>
+    </div>
+    <div class="sum-card">
+      <div class="label">Avg Earning Speed</div>
+      <div class="value" id="sumSpeed">—</div>
+      <div class="sub">%/month weighted</div>
+    </div>
+  </div>
+
+  <!-- Form -->
+  <div class="form-card" id="formCard">
+    <div class="section-title" style="margin-bottom:20px;font-family:'Playfair Display',serif;font-size:18px;font-weight:700;">
+      <span id="formTitle">New Investment</span>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Investment Name</label>
+        <input type="text" id="fName" placeholder="e.g. Gold ETF, BTC, Mutual Fund"/>
+      </div>
+      <div class="field">
+        <label>Category / Type</label>
+        <select id="fType">
+          <option value="📈 Stocks">📈 Stocks</option>
+          <option value="🪙 Crypto">🪙 Crypto</option>
+          <option value="🏠 Real Estate">🏠 Real Estate</option>
+          <option value="🥇 Gold / Metals">🥇 Gold / Metals</option>
+          <option value="📊 Mutual Fund">📊 Mutual Fund</option>
+          <option value="🏦 Fixed Deposit">🏦 Fixed Deposit</option>
+          <option value="💹 Forex">💹 Forex</option>
+          <option value="🔑 Other">🔑 Other</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Quantity / Units</label>
+        <input type="number" id="fQty" placeholder="e.g. 10, 0.5, 100" min="0" step="any" oninput="App.calcTotals()"/>
+        <span class="hint">No. of shares, coins, grams, units…</span>
+      </div>
+      <div class="field">
+        <label>Buy Price per Unit</label>
+        <input type="number" id="fBuyUnit" placeholder="0.00" min="0" step="any" oninput="App.calcTotals()"/>
+        <span class="hint">Price you paid per unit</span>
+      </div>
+      <div class="field">
+        <label>Expected Sell Price per Unit</label>
+        <input type="number" id="fSellUnit" placeholder="0.00" min="0" step="any" oninput="App.calcTotals()"/>
+        <span class="hint">Your target exit price per unit</span>
+      </div>
+      <div class="field" style="pointer-events:none;opacity:0.85;">
+        <label>Total Buy Amount <span style="color:var(--gold);font-size:9px;letter-spacing:1px;">AUTO</span></label>
+        <input type="number" id="fBuy" placeholder="—" readonly style="background:rgba(201,168,76,0.07);border-color:rgba(201,168,76,0.25);cursor:default;"/>
+        <span class="hint">Qty × Buy Price</span>
+      </div>
+      <div class="field" style="pointer-events:none;opacity:0.85;">
+        <label>Total Expected Amount <span style="color:var(--gold);font-size:9px;letter-spacing:1px;">AUTO</span></label>
+        <input type="number" id="fTarget" placeholder="—" readonly style="background:rgba(201,168,76,0.07);border-color:rgba(201,168,76,0.25);cursor:default;"/>
+        <span class="hint">Qty × Sell Price</span>
+      </div>
+      <div class="field">
+        <label>Buy / Start Date</label>
+        <input type="date" id="fDate" oninput="App.calcRate()"/>
+        <span class="hint">When you bought / started</span>
+      </div>
+      <div class="field">
+        <label>Expected Sell Date</label>
+        <input type="date" id="fSellDate" oninput="App.calcRate()"/>
+        <span class="hint">Your planned exit date</span>
+      </div>
+    </div>
+
+    <!-- Auto-calculated speed panel -->
+    <div id="ratePanel" style="display:none;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px 20px;margin-bottom:18px;">
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:16px;align-items:center;">
+        <div>
+          <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px;">Total Invested</div>
+          <div id="totalBuyDisplay" style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--gold);">—</div>
+          <div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Qty × Buy Price</div>
+        </div>
+        <div>
+          <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px;">Total Exit Value</div>
+          <div id="totalSellDisplay" style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--text);">—</div>
+          <div id="unitGainDisplay" style="font-size:11px;color:var(--green);margin-top:2px;">per unit: —</div>
+        </div>
+        <div>
+          <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px;">Earning Speed</div>
+          <div id="rateDisplay" style="font-family:'DM Mono',monospace;font-size:20px;font-weight:700;color:var(--gold);">—</div>
+          <div style="font-size:11px;color:var(--text-dim);margin-top:2px;">% per month (compound)</div>
+        </div>
+        <div>
+          <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px;">Annual Rate (CAGR)</div>
+          <div id="annualRateDisplay" style="font-family:'DM Mono',monospace;font-size:18px;font-weight:500;color:var(--text);">—</div>
+          <div id="durationDisplay" style="font-size:11px;color:var(--text-dim);margin-top:2px;">— months</div>
+        </div>
+        <div>
+          <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px;">Total Gain</div>
+          <div id="gainDisplay" style="font-family:'DM Mono',monospace;font-size:18px;font-weight:500;color:var(--green);">—</div>
+          <div style="font-size:11px;color:var(--text-dim);margin-top:2px;">absolute return %</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-grid form-grid-2">
+      <div class="field">
+        <label>Notes (optional)</label>
+        <input type="text" id="fNotes" placeholder="Strategy, broker, goal..."/>
+      </div>
+      <div class="field">
+        <label>Horizon</label>
+        <select id="fHorizon">
+          <option value="short">Short-term (&lt; 1 year)</option>
+          <option value="medium">Medium (1–3 years)</option>
+          <option value="long">Long-term (3–10 years)</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-footer">
+      <button class="btn btn-ghost" onclick="App.cancelForm()">Cancel</button>
+      <button class="btn btn-gold" onclick="App.saveInvestment()">Save Investment</button>
+    </div>
+  </div>
+
+  <!-- Investments -->
+  <div class="section-head">
+    <div class="section-title">My Portfolio <span id="portfolioCount"></span></div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span style="font-size:12px;color:var(--text-muted);">Sort by:</span>
+      <select class="btn btn-ghost btn-sm" style="cursor:pointer;padding:6px 12px;" onchange="App.sortBy(this.value)">
+        <option value="date">Date</option>
+        <option value="invested">Amount Invested</option>
+        <option value="gain">Expected Gain</option>
+        <option value="rate">Earning Speed</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="investments-list" id="investmentsList">
+    <div class="empty-state" id="emptyState">
+      <div class="icon">📋</div>
+      <p>No investments yet. Click <span>+ New Investment</span> to begin your plan.</p>
+    </div>
+  </div>
+
+</main>
+
+<footer>VaultPlan · All data stored locally in your browser · No accounts, no tracking</footer>
+
+<script>
+// ────────────────────────────────────────────────
+// VaultPlan App
+// ────────────────────────────────────────────────
+const App = (() => {
+  let investments = [];
+  let currency = '₹';
+  let editingId = null;
+  let sortField = 'date';
+
+  // ── Persistence ──
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem('vaultplan_v2') || '{}');
+      investments = d.investments || [];
+      currency = d.currency || '₹';
+      document.getElementById('currencySelect').value = currency;
+    } catch(e) { investments = []; }
+  }
+
+  function save() {
+    localStorage.setItem('vaultplan_v2', JSON.stringify({ investments, currency }));
+  }
+
+  // ── Currency ──
+  function setCurrency(c) { currency = c; save(); render(); }
+
+  function fmt(n) {
+    if (n === undefined || n === null || isNaN(n)) return '—';
+    if (currency === '₿') return currency + n.toFixed(6);
+    return currency + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  }
+
+  function pct(n) { return (n >= 0 ? '+' : '') + n.toFixed(2) + '%'; }
+
+  // ── ID ──
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  // ── Forecasting ──
+  // monthlyRate: e.g. 2.5 (%). Compound growth over n months.
+  function forecast(principal, monthlyRatePct, months) {
+    const r = monthlyRatePct / 100;
+    return principal * Math.pow(1 + r, months);
+  }
+
+  function forecastFromTarget(buy, target, months) {
+    // rate implied by target over months
+    if (!buy || !target || !months) return null;
+    return (Math.pow(target / buy, 1 / months) - 1) * 100;
+  }
+
+  function getForecasts(inv) {
+    const r = parseFloat(inv.rate) || 0;
+    const buy = parseFloat(inv.buy) || 0;
+    return {
+      week:  forecast(buy, r, 1/4),
+      month: forecast(buy, r, 1),
+      year:  forecast(buy, r, 12),
+      five:  forecast(buy, r, 60),
+    };
+  }
+
+  // ── Actual log helpers ──
+  function actualTotal(inv) {
+    if (!inv.actuals || !inv.actuals.length) return 0;
+    return inv.actuals.reduce((s, a) => s + parseFloat(a.amount || 0), 0);
+  }
+
+  // ── Form ──
+  function toggleForm() {
+    editingId = null;
+    document.getElementById('formTitle').textContent = 'New Investment';
+    clearForm();
+    const fc = document.getElementById('formCard');
+    fc.classList.toggle('open');
+    if (fc.classList.contains('open')) fc.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function cancelForm() {
+    editingId = null;
+    document.getElementById('formCard').classList.remove('open');
+    clearForm();
+  }
+
+  function clearForm() {
+    ['fName','fBuy','fTarget','fQty','fBuyUnit','fSellUnit','fNotes'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
+    document.getElementById('fSellDate').value = '';
+    document.getElementById('fType').value = '📈 Stocks';
+    document.getElementById('fHorizon').value = 'medium';
+    document.getElementById('ratePanel').style.display = 'none';
+  }
+
+  // ── Auto-calc totals from qty × unit price ──
+  function calcTotals() {
+    const qty      = parseFloat(document.getElementById('fQty').value) || 0;
+    const buyUnit  = parseFloat(document.getElementById('fBuyUnit').value) || 0;
+    const sellUnit = parseFloat(document.getElementById('fSellUnit').value) || 0;
+    if (qty > 0 && buyUnit > 0)  document.getElementById('fBuy').value   = (qty * buyUnit).toFixed(2);
+    if (qty > 0 && sellUnit > 0) document.getElementById('fTarget').value = (qty * sellUnit).toFixed(2);
+    calcRate();
+  }
+
+  // ── Auto-calc earning speed from buy, target, dates ──
+  function calcRate() {
+    const buy      = parseFloat(document.getElementById('fBuy').value);
+    const target   = parseFloat(document.getElementById('fTarget').value);
+    const buyDate  = document.getElementById('fDate').value;
+    const sellDate = document.getElementById('fSellDate').value;
+    const buyUnit  = parseFloat(document.getElementById('fBuyUnit').value) || 0;
+    const sellUnit = parseFloat(document.getElementById('fSellUnit').value) || 0;
+    const panel    = document.getElementById('ratePanel');
+    if (!buy || !target || !buyDate || !sellDate || buy <= 0 || target <= 0) {
+      panel.style.display = 'none'; return;
+    }
+    const months = dateDiffMonths(buyDate, sellDate);
+    if (months <= 0) { panel.style.display = 'none'; return; }
+    const monthlyRate = (Math.pow(target / buy, 1 / months) - 1) * 100;
+    const annualRate  = (Math.pow(1 + monthlyRate / 100, 12) - 1) * 100;
+    const totalGain   = ((target / buy) - 1) * 100;
+    const unitGain    = sellUnit && buyUnit ? sellUnit - buyUnit : 0;
+    document.getElementById('totalBuyDisplay').textContent   = currency + Number(buy).toLocaleString('en-IN', {maximumFractionDigits:2});
+    document.getElementById('totalSellDisplay').textContent  = currency + Number(target).toLocaleString('en-IN', {maximumFractionDigits:2});
+    document.getElementById('unitGainDisplay').textContent   = unitGain ? 'per unit: ' + (unitGain >= 0 ? '+' : '') + currency + unitGain.toFixed(2) : 'per unit: —';
+    document.getElementById('rateDisplay').textContent       = monthlyRate.toFixed(3) + '%';
+    document.getElementById('annualRateDisplay').textContent = annualRate.toFixed(2) + '%';
+    document.getElementById('durationDisplay').textContent   = months.toFixed(1) + ' months';
+    document.getElementById('gainDisplay').textContent       = (totalGain >= 0 ? '+' : '') + totalGain.toFixed(2) + '%';
+    panel.style.display = 'block';
+  }
+
+  function dateDiffMonths(d1, d2) {
+    if (!d1 || !d2) return 0;
+    return Math.max(0, (new Date(d2) - new Date(d1)) / (1000 * 60 * 60 * 24 * 30.4375));
+  }
+
+  function calcRateFromDates(buy, target, buyDate, sellDate) {
+    const months = dateDiffMonths(buyDate, sellDate);
+    if (!months || !buy || !target || buy <= 0) return 0;
+    return (Math.pow(target / buy, 1 / months) - 1) * 100;
+  }
+
+  function saveInvestment() {
+    const name     = document.getElementById('fName').value.trim();
+    const qty      = parseFloat(document.getElementById('fQty').value) || 0;
+    const buyUnit  = parseFloat(document.getElementById('fBuyUnit').value) || 0;
+    const sellUnit = parseFloat(document.getElementById('fSellUnit').value) || 0;
+    const buy      = parseFloat(document.getElementById('fBuy').value);
+    const target   = parseFloat(document.getElementById('fTarget').value);
+    const date     = document.getElementById('fDate').value;
+    const sellDate = document.getElementById('fSellDate').value;
+
+    if (!name)                         { alert('Please enter an investment name.'); return; }
+    if (isNaN(buy) || buy <= 0)        { alert('Please enter a valid buy amount.'); return; }
+    if (isNaN(target) || target <= 0)  { alert('Please enter a valid expected sell amount.'); return; }
+    if (!date)                         { alert('Please enter a buy / start date.'); return; }
+    if (!sellDate)                     { alert('Please enter an expected sell date.'); return; }
+    if (new Date(sellDate) <= new Date(date)) { alert('Expected sell date must be after buy date.'); return; }
+
+    const rate = calcRateFromDates(buy, target, date, sellDate);
+
+    if (editingId) {
+      const idx = investments.findIndex(i => i.id === editingId);
+      if (idx !== -1) {
+        investments[idx] = { ...investments[idx],
+          name, buy, target, rate, date, sellDate, qty, buyUnit, sellUnit,
+          type: document.getElementById('fType').value,
+          notes: document.getElementById('fNotes').value.trim(),
+          horizon: document.getElementById('fHorizon').value,
+        };
+      }
+      editingId = null;
+    } else {
+      investments.push({
+        id: uid(), name, buy, target, rate, date, sellDate, qty, buyUnit, sellUnit,
+        type: document.getElementById('fType').value,
+        notes: document.getElementById('fNotes').value.trim(),
+        horizon: document.getElementById('fHorizon').value,
+        actuals: [],
+        expanded: false,
+        activeTab: 'forecast',
+      });
+    }
+
+    save();
+    cancelForm();
+    render();
+  }
+
+  function editInvestment(id) {
+    const inv = investments.find(i => i.id === id);
+    if (!inv) return;
+    editingId = id;
+    document.getElementById('fName').value     = inv.name;
+    document.getElementById('fQty').value      = inv.qty || '';
+    document.getElementById('fBuyUnit').value  = inv.buyUnit || '';
+    document.getElementById('fSellUnit').value = inv.sellUnit || '';
+    document.getElementById('fBuy').value      = inv.buy;
+    document.getElementById('fTarget').value   = inv.target;
+    document.getElementById('fDate').value     = inv.date || '';
+    document.getElementById('fSellDate').value = inv.sellDate || '';
+    document.getElementById('fType').value     = inv.type || '📈 Stocks';
+    document.getElementById('fNotes').value    = inv.notes || '';
+    document.getElementById('fHorizon').value  = inv.horizon || 'medium';
+    document.getElementById('formTitle').textContent = 'Edit Investment';
+    document.getElementById('formCard').classList.add('open');
+    document.getElementById('formCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    setTimeout(App.calcRate, 50);
+  }
+
+  function deleteInvestment(id) {
+    if (!confirm('Delete this investment?')) return;
+    investments = investments.filter(i => i.id !== id);
+    save(); render();
+  }
+
+  function toggleExpand(id) {
+    const inv = investments.find(i => i.id === id);
+    if (inv) { inv.expanded = !inv.expanded; save(); render(); }
+  }
+
+  function setTab(id, tab) {
+    const inv = investments.find(i => i.id === id);
+    if (inv) { inv.activeTab = tab; save(); render(); }
+  }
+
+  // ── Actual log ──
+  function addActual(id) {
+    const amtEl = document.getElementById('act_amt_' + id);
+    const dateEl = document.getElementById('act_date_' + id);
+    const noteEl = document.getElementById('act_note_' + id);
+    const amt = parseFloat(amtEl.value);
+    if (isNaN(amt)) { alert('Enter a valid amount.'); return; }
+    const inv = investments.find(i => i.id === id);
+    if (!inv.actuals) inv.actuals = [];
+    inv.actuals.push({
+      id: uid(),
+      amount: amt,
+      date: dateEl.value || new Date().toISOString().slice(0,10),
+      note: noteEl ? noteEl.value.trim() : '',
+    });
+    save(); render();
+  }
+
+  function deleteActual(invId, actId) {
+    const inv = investments.find(i => i.id === invId);
+    if (!inv) return;
+    inv.actuals = inv.actuals.filter(a => a.id !== actId);
+    save(); render();
+  }
+
+  // ── Sort ──
+  function sortBy(field) { sortField = field; render(); }
+
+  function getSorted() {
+    const list = [...investments];
+    list.sort((a, b) => {
+      if (sortField === 'invested') return b.buy - a.buy;
+      if (sortField === 'gain') return (b.target - b.buy) - (a.target - a.buy);
+      if (sortField === 'rate') return b.rate - a.rate;
+      return new Date(b.date || 0) - new Date(a.date || 0);
+    });
+    return list;
+  }
+
+  // ── Summary ──
+  function updateSummary() {
+    const totalInv = investments.reduce((s, i) => s + parseFloat(i.buy || 0), 0);
+    const totalTarget = investments.reduce((s, i) => s + parseFloat(i.target || 0), 0);
+    const totalActual = investments.reduce((s, i) => s + actualTotal(i), 0);
+    const avgRate = investments.length
+      ? investments.reduce((s, i) => s + parseFloat(i.rate || 0), 0) / investments.length
+      : 0;
+
+    document.getElementById('sumInvested').textContent = totalInv ? fmt(totalInv) : '—';
+    document.getElementById('sumCount').textContent = investments.length + ' investment' + (investments.length === 1 ? '' : 's');
+    document.getElementById('sumTarget').textContent = totalTarget ? fmt(totalTarget) : '—';
+    const gain = totalTarget - totalInv;
+    document.getElementById('sumTargetGain').textContent = totalInv ? fmt(gain) + ' expected gain' : 'Expected gain';
+    document.getElementById('sumActual').textContent = totalActual ? fmt(totalActual) : '—';
+    const pctActual = totalInv ? ((totalActual / totalInv - 1) * 100) : 0;
+    document.getElementById('sumActualPct').textContent = totalInv && totalActual ? pct(pctActual) + ' vs invested' : 'vs plan';
+    document.getElementById('sumSpeed').textContent = investments.length ? avgRate.toFixed(2) + '%' : '—';
+    document.getElementById('portfolioCount').textContent = investments.length ? '(' + investments.length + ')' : '';
+  }
+
+  // ── Export ──
+  function exportData() {
+    const data = JSON.stringify({ investments, currency }, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'vaultplan-export.json';
+    a.click();
+  }
+
+  // ── Render ──
+  function render() {
+    updateSummary();
+    const list = document.getElementById('investmentsList');
+    const empty = document.getElementById('emptyState');
+
+    if (!investments.length) {
+      list.innerHTML = '';
+      list.appendChild(empty);
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    // Build HTML for each investment
+    const sorted = getSorted();
+    list.innerHTML = sorted.map(inv => renderCard(inv)).join('');
+  }
+
+  function renderCard(inv) {
+    const buy      = parseFloat(inv.buy) || 0;
+    const target   = parseFloat(inv.target) || 0;
+    const rate     = parseFloat(inv.rate) || 0;
+    const qty      = parseFloat(inv.qty) || 0;
+    const buyUnit  = parseFloat(inv.buyUnit) || 0;
+    const sellUnit = parseFloat(inv.sellUnit) || 0;
+    const gain = target - buy;
+    const gainPct = buy ? ((gain / buy) * 100) : 0;
+    const unitGain = sellUnit && buyUnit ? sellUnit - buyUnit : 0;
+    const fc = getForecasts(inv);
+    const actual = actualTotal(inv);
+    const actualPct = buy ? ((actual / buy - 1) * 100) : 0;
+
+    // Status badge
+    let badge = '';
+    if (actual === 0) {
+      badge = `<span class="badge badge-planned">Planned</span>`;
+    } else if (actual >= target) {
+      badge = `<span class="badge badge-on-track">✓ Goal Reached</span>`;
+    } else if (actual >= buy) {
+      const progress = (actual - buy) / (target - buy) * 100;
+      badge = progress >= 50
+        ? `<span class="badge badge-on-track">On Track</span>`
+        : `<span class="badge badge-behind">In Progress</span>`;
+    } else {
+      badge = `<span class="badge badge-behind">Below Plan</span>`;
+    }
+
+    const expanded = inv.expanded;
+    const activeTab = inv.activeTab || 'forecast';
+
+    // Forecast rows
+    const fcRows = [
+      { label: '1 Week', val: fc.week, months: 0.25 },
+      { label: '1 Month', val: fc.month, months: 1 },
+      { label: '1 Year', val: fc.year, months: 12 },
+      { label: '5 Years', val: fc.five, months: 60 },
+    ].map(f => {
+      const g = f.val - buy;
+      const roi = buy ? (g / buy * 100) : 0;
+      return `<div class="fc-card">
+        <div class="fc-period">${f.label}</div>
+        <div class="fc-amount">${fmt(f.val)}</div>
+        <div class="fc-gain">+${fmt(g)}</div>
+        <div class="fc-roi">ROI ${roi.toFixed(1)}%</div>
+      </div>`;
+    }).join('');
+
+    // Progress tab
+    const progressToTarget = target > buy ? Math.min(100, Math.max(0, (actual - buy) / (target - buy) * 100)) : 0;
+    const progressBars = `
+      <div class="progress-section">
+        <div class="prog-row">
+          <div class="prog-label">Buy Amount</div>
+          <div class="prog-bar-wrap"><div class="prog-bar" style="width:100%"></div></div>
+          <div class="prog-val">${fmt(buy)}</div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label">Target Amount</div>
+          <div class="prog-bar-wrap"><div class="prog-bar" style="width:100%;background:linear-gradient(90deg,#2a6aad,#5aaaf0)"></div></div>
+          <div class="prog-val">${fmt(target)}</div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label">Actual Achieved</div>
+          <div class="prog-bar-wrap"><div class="prog-bar ${actual >= target ? 'green' : actual >= buy ? '' : 'red'}" style="width:${actual > 0 ? Math.min(100, actual/target*100) : 0}%"></div></div>
+          <div class="prog-val">${actual ? fmt(actual) : '—'}</div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label">Progress to Goal</div>
+          <div class="prog-bar-wrap"><div class="prog-bar green" style="width:${progressToTarget}%"></div></div>
+          <div class="prog-val">${progressToTarget.toFixed(0)}%</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px;">
+        <div class="fc-card">
+          <div class="fc-period">Expected Gain</div>
+          <div class="fc-amount" style="font-size:18px">${fmt(gain)}</div>
+          <div class="fc-roi">${gainPct.toFixed(2)}% total ROI</div>
+        </div>
+        <div class="fc-card">
+          <div class="fc-period">Actual vs Buy</div>
+          <div class="fc-amount" style="font-size:18px;color:${actualPct >= 0 ? 'var(--green)' : 'var(--red)'}">${actual ? pct(actualPct) : '—'}</div>
+          <div class="fc-roi">${actual ? fmt(actual - buy) + ' profit/loss' : 'No records yet'}</div>
+        </div>
+        <div class="fc-card">
+          <div class="fc-period">Monthly Speed</div>
+          <div class="fc-amount" style="font-size:18px;color:var(--gold)">${rate.toFixed(3)}%</div>
+          <div class="fc-roi">per month compounded</div>
+        </div>
+      </div>
+      ${qty ? `<div style="margin-top:14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px 20px;">
+        <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:12px;">Per Unit Breakdown</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;">
+          <div><div style="font-size:11px;color:var(--text-dim);margin-bottom:4px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:1px;">Quantity</div><div style="font-size:18px;font-weight:600;color:var(--gold);font-family:'DM Mono',monospace;">${qty.toLocaleString()}</div><div style="font-size:11px;color:var(--text-dim);">units</div></div>
+          <div><div style="font-size:11px;color:var(--text-dim);margin-bottom:4px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:1px;">Buy / Unit</div><div style="font-size:18px;font-weight:600;color:var(--text);font-family:'DM Mono',monospace;">${fmt(buyUnit || buy/qty)}</div><div style="font-size:11px;color:var(--text-dim);">per unit</div></div>
+          <div><div style="font-size:11px;color:var(--text-dim);margin-bottom:4px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:1px;">Target / Unit</div><div style="font-size:18px;font-weight:600;color:var(--gold-light);font-family:'DM Mono',monospace;">${fmt(sellUnit || target/qty)}</div><div style="font-size:11px;color:var(--text-dim);">per unit</div></div>
+          <div><div style="font-size:11px;color:var(--text-dim);margin-bottom:4px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:1px;">Gain / Unit</div><div style="font-size:18px;font-weight:600;font-family:'DM Mono',monospace;color:${unitGain >= 0 ? 'var(--green)' : 'var(--red)'};">${unitGain ? (unitGain >= 0 ? '+' : '') + fmt(unitGain) : fmt((target-buy)/qty)}</div><div style="font-size:11px;color:var(--text-dim);">per unit</div></div>
+        </div>
+      </div>` : ''}
+      `;
+
+    // Actuals log
+    const actuals = inv.actuals || [];
+    const logRows = actuals.length ? actuals.map(a => {
+      const ap = buy ? ((parseFloat(a.amount) / buy - 1) * 100).toFixed(1) : 0;
+      return `<tr>
+        <td>${a.date || '—'}</td>
+        <td class="${parseFloat(a.amount) >= buy ? 'amount-pos' : 'amount-neg'}">${fmt(parseFloat(a.amount))}</td>
+        <td class="${parseFloat(a.amount) >= buy ? 'amount-pos' : 'amount-neg'}">${pct(parseFloat(ap))}</td>
+        <td style="color:var(--text-muted)">${a.note || '—'}</td>
+        <td><button class="del-btn" onclick="App.deleteActual('${inv.id}','${a.id}')">✕</button></td>
+      </tr>`;
+    }).join('') : `<tr><td colspan="5" style="text-align:center;color:var(--text-dim);padding:20px;">No actual records yet. Log your first result below.</td></tr>`;
+
+    const actualTab = `
+      <div class="actual-log">
+        <table class="log-table">
+          <thead><tr><th>Date</th><th>Amount</th><th>vs Buy</th><th>Note</th><th></th></tr></thead>
+          <tbody>${logRows}</tbody>
+        </table>
+        <div class="log-form" style="margin-top:16px;">
+          <div class="field">
+            <label>Actual Value / Amount</label>
+            <input type="number" id="act_amt_${inv.id}" placeholder="${currency}0.00" min="0"/>
+          </div>
+          <div class="field">
+            <label>Date</label>
+            <input type="date" id="act_date_${inv.id}" value="${new Date().toISOString().slice(0,10)}"/>
+          </div>
+          <div class="field">
+            <label>Note</label>
+            <input type="text" id="act_note_${inv.id}" placeholder="e.g. Partial sell, dividend..."/>
+          </div>
+          <button class="btn btn-gold btn-sm" style="white-space:nowrap;align-self:flex-end;" onclick="App.addActual('${inv.id}')">+ Log</button>
+        </div>
+        ${actual > 0 ? `<div style="margin-top:10px;padding:10px 14px;background:var(--surface2);border-radius:8px;font-family:'DM Mono',monospace;font-size:12px;color:var(--text-muted);">Total Logged: <span style="color:var(--gold)">${fmt(actual)}</span> &nbsp;|&nbsp; vs Target: <span style="color:${actual >= target ? 'var(--green)' : 'var(--red)'}">${fmt(actual - target)}</span></div>` : ''}
+      </div>`;
+
+    // Info tab
+    const months = dateDiffMonths(inv.date, inv.sellDate);
+    const annualRate = rate ? ((Math.pow(1 + rate/100, 12) - 1) * 100) : 0;
+    const infoTab = `
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:4px;">
+        <div class="fc-card" style="text-align:left;">
+          <div class="fc-period">Type</div>
+          <div style="font-size:16px;margin-top:6px;">${inv.type || '—'}</div>
+        </div>
+        <div class="fc-card" style="text-align:left;">
+          <div class="fc-period">Horizon</div>
+          <div style="font-size:16px;margin-top:6px;color:var(--gold);">${inv.horizon === 'short' ? 'Short-term' : inv.horizon === 'medium' ? 'Medium (1–3y)' : 'Long-term (3–10y)'}</div>
+        </div>
+        <div class="fc-card" style="text-align:left;">
+          <div class="fc-period">Buy Date</div>
+          <div style="font-size:16px;margin-top:6px;">${inv.date || '—'}</div>
+        </div>
+        <div class="fc-card" style="text-align:left;">
+          <div class="fc-period">Expected Sell Date</div>
+          <div style="font-size:16px;margin-top:6px;color:var(--gold-light);">${inv.sellDate || '—'}</div>
+        </div>
+        <div class="fc-card" style="text-align:left;">
+          <div class="fc-period">Holding Period</div>
+          <div style="font-size:16px;margin-top:6px;">${months ? months.toFixed(1) + ' months' : '—'}</div>
+        </div>
+        <div class="fc-card" style="text-align:left;">
+          <div class="fc-period">Monthly Speed</div>
+          <div style="font-size:16px;margin-top:6px;color:var(--green);">${rate ? rate.toFixed(4) + '%' : '—'}</div>
+          <div style="font-size:11px;color:var(--text-dim);margin-top:3px;">Auto-calculated</div>
+        </div>
+        <div class="fc-card" style="text-align:left;">
+          <div class="fc-period">Annual Rate (CAGR)</div>
+          <div style="font-size:16px;margin-top:6px;color:var(--green);">${annualRate ? annualRate.toFixed(2) + '%' : '—'}</div>
+        </div>
+        <div class="fc-card" style="text-align:left;">
+          <div class="fc-period">Total Expected ROI</div>
+          <div style="font-size:16px;margin-top:6px;color:var(--gold);">${buy ? ((target/buy - 1)*100).toFixed(2) + '%' : '—'}</div>
+        </div>
+        ${inv.notes ? `<div class="fc-card" style="text-align:left;grid-column:1/-1;"><div class="fc-period">Notes</div><div style="margin-top:6px;color:var(--text-muted);font-size:13px;line-height:1.6;">${inv.notes}</div></div>` : ''}
+      </div>`;
+
+    // Tabs
+    const tabs = ['forecast','progress','actuals','info'];
+    const tabLabels = { forecast:'Forecasts', progress:'Progress', actuals:'Actual Log', info:'Details' };
+    const tabsHTML = tabs.map(t =>
+      `<button class="tab-btn ${activeTab === t ? 'active' : ''}" onclick="App.setTab('${inv.id}','${t}')">${tabLabels[t]}</button>`
+    ).join('');
+
+    const tabContents = {
+      forecast: `<div class="forecast-grid">${fcRows}</div>`,
+      progress: progressBars,
+      actuals: actualTab,
+      info: infoTab,
+    };
+
+    return `<div class="inv-card ${expanded ? 'expanded' : ''}" id="card_${inv.id}">
+      <div class="inv-header" onclick="App.toggleExpand('${inv.id}')">
+        <div class="inv-header-left">
+          <div class="inv-icon">${(inv.type || '📈').split(' ')[0]}</div>
+          <div class="inv-name-group">
+            <div class="inv-name">${inv.name}</div>
+            <div class="inv-meta">${inv.type || ''} ${qty ? '· ' + qty.toLocaleString() + ' units' : ''} ${inv.date ? '· ' + inv.date : ''} ${inv.sellDate ? '→ ' + inv.sellDate : ''}</div>
+          </div>
+        </div>
+        <div class="inv-header-right">
+          <div class="inv-stat">
+            <div class="s-label">Qty</div>
+            <div class="s-val">${qty ? qty.toLocaleString() : '—'}</div>
+          </div>
+          <div class="inv-stat">
+            <div class="s-label">Buy/unit</div>
+            <div class="s-val">${buyUnit ? fmt(buyUnit) : fmt(buy)}</div>
+          </div>
+          <div class="inv-stat">
+            <div class="s-label">Target/unit</div>
+            <div class="s-val">${sellUnit ? fmt(sellUnit) : fmt(target)}</div>
+          </div>
+          <div class="inv-stat">
+            <div class="s-label">Speed / mo</div>
+            <div class="s-val">${rate.toFixed(3)}%</div>
+          </div>
+          <div class="inv-stat">
+            <div class="s-label">Duration</div>
+            <div class="s-val">${inv.sellDate ? dateDiffMonths(inv.date, inv.sellDate).toFixed(0) + 'mo' : '—'}</div>
+          </div>
+          ${badge}
+          <div class="inv-actions" onclick="event.stopPropagation()">
+            <button class="btn btn-ghost btn-sm" onclick="App.editInvestment('${inv.id}')">✏</button>
+            <button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="App.deleteInvestment('${inv.id}')">🗑</button>
+          </div>
+          <div class="expand-btn">▾</div>
+        </div>
+      </div>
+      <div class="inv-detail">
+        <div class="detail-tabs">${tabsHTML}</div>
+        ${tabs.map(t => `<div class="tab-content ${activeTab === t ? 'active' : ''}">${tabContents[t]}</div>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  // ── Init ──
+  function init() {
+    load();
+    // Set today's date in form
+    document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
+    render();
+  }
+
+  // Public API
+  return {
+    toggleForm, cancelForm, saveInvestment, editInvestment, deleteInvestment,
+    toggleExpand, setTab, addActual, deleteActual, sortBy, setCurrency, exportData,
+    calcRate, calcTotals, init,
+  };
+})();
+
+window.addEventListener('DOMContentLoaded', App.init);
+</script>
+</body>
+</html>
+
